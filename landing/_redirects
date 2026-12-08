@@ -7,11 +7,10 @@
 /app-privacy         https://litus.waiteu.dev/app-privacy   301
 /app-privacy.html    https://litus.waiteu.dev/app-privacy   301
 
-# 変更履歴の共有用URL。独立ページを持たないため、トップのアップデート履歴へ着地させる。
-/changelog           /#changelog                            301
-/changelog.html      /#changelog                            301
+# 変更履歴は 2026-12-08 のトップ組み直しで独立ページ changelog.html に移した（/changelog で配信。以前はトップの #changelog へ 301 していた）。
+# ※/updates はリタスの「開発の歩み」で、LTW の履歴ではない。
 
-# Premium用の認証ページ5枚（休眠中・2026-10-01にlanding/から削除）。削除後もCloudflare Pagesの
+# 旧 Premium 用の認証ページ5枚（2026-10-01にlanding/から削除。2026-12-08 本人裁定＝大学向けサービスでお金を取らない＝廃止で戻さない）。削除後もCloudflare Pagesの
 # asset retention（古い資産を最大7日配り続ける・cf-cache-status: DYNAMICでゾーンのキャッシュではない＝
 # purgeでは消えない）で旧ページが残るため、明示的にトップへ301する。
 # 公式: 「Redirects are always followed, regardless of whether or not an asset matches」（Pages > Redirects）
