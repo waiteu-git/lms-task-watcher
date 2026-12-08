@@ -40,18 +40,18 @@ main code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospac
 <body>
 <!-- 自動生成ファイル。編集しないこと。pnpm gen:terms で再生成する。 -->
 <main>${mdToHtml(markdown)}</main>
-  <footer style="background:#0f172a;color:rgba(255,255,255,0.55);padding:32px 24px;text-align:center;">
-    <nav aria-label="フッター" style="display:flex;justify-content:center;gap:22px;margin-bottom:14px;flex-wrap:wrap;">
-      <a href="/" style="color:rgba(255,255,255,0.75);font-size:13.5px;font-weight:700;text-decoration:none;">トップページ</a>
-      <a href="/terms" style="color:rgba(255,255,255,0.75);font-size:13.5px;font-weight:700;text-decoration:none;">利用規約</a>
-      <a href="/privacy" style="color:rgba(255,255,255,0.75);font-size:13.5px;font-weight:700;text-decoration:none;">プライバシーポリシー</a>
-      <a href="/transparency" style="color:rgba(255,255,255,0.75);font-size:13.5px;font-weight:700;text-decoration:none;">透明性レポート</a>
-      <a href="https://chromewebstore.google.com/detail/letus-task-watcher/eofgkmpiadoeckkliialkddacidcinml" target="_blank" rel="noopener" style="color:rgba(255,255,255,0.75);font-size:13.5px;font-weight:700;text-decoration:none;">Chrome Web Store</a>
-      <a href="https://microsoftedge.microsoft.com/addons/detail/femdjgdgelnbdpgnfehacobmpbfmbdoa" target="_blank" rel="noopener" style="color:rgba(255,255,255,0.75);font-size:13.5px;font-weight:700;text-decoration:none;">Edge Add-ons</a>
-      <a href="https://litus.waiteu.dev/" target="_blank" rel="noopener" style="color:rgba(255,255,255,0.75);font-size:13.5px;font-weight:700;text-decoration:none;">リタス（スマホアプリ）</a>
-      <a href="https://waiteu.dev/" target="_blank" rel="noopener" style="color:rgba(255,255,255,0.75);font-size:13.5px;font-weight:700;text-decoration:none;">開発者サイト</a>
+  <footer style="max-width:840px;margin:64px auto 0;padding:0 20px 48px;font-size:14px;line-height:1.75;color:#525252;text-align:left;">
+    <nav aria-label="フッター" style="display:flex;flex-wrap:wrap;column-gap:16px;padding-bottom:8px;">
+      <a href="/" style="color:#047857;padding:8px 0;text-decoration:underline;">トップページ</a>
+      <a href="/terms" style="color:#047857;padding:8px 0;text-decoration:underline;">利用規約</a>
+      <a href="/privacy" style="color:#047857;padding:8px 0;text-decoration:underline;">プライバシーポリシー</a>
+      <a href="/transparency" style="color:#047857;padding:8px 0;text-decoration:underline;">透明性レポート</a>
+      <a href="/changelog" style="color:#047857;padding:8px 0;text-decoration:underline;">アップデート履歴</a>
+      <a href="https://litus.waiteu.dev/" style="color:#047857;padding:8px 0;text-decoration:underline;">スマホ版（リタス）</a>
+      <a href="https://x.com/waiteu_dev" style="color:#047857;padding:8px 0;text-decoration:underline;">X</a>
+      <a href="https://waiteu.dev/" style="color:#047857;padding:8px 0;text-decoration:underline;">開発者サイト</a>
     </nav>
-    <p style="font-size:12.5px;font-weight:600;">© 2026 waiteu. 東京理科大学非公式の学生個人プロジェクトです。</p>
+    <p>© 2026 waiteu. 東京理科大学非公式の学生個人プロジェクトです。</p>
   </footer>
 </body>
 </html>
