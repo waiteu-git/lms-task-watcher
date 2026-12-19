@@ -1,43 +1,49 @@
 import { NOTIFICATION_TARGETS_KEY } from '../background/storageKeys'
 
-async function saveNotificationTarget(notificationId: string, url: string): Promise<void> {
-  const result = await chrome.storage.local.get(NOTIFICATION_TARGETS_KEY)
-  const targets = (result[NOTIFICATION_TARGETS_KEY] as Record<string, string> | undefined) ?? {}
-  await chrome.storage.local.set({
-    [NOTIFICATION_TARGETS_KEY]: { ...targets, [notificationId]: url },
+// クリック先の対応表は読み→足し→書きで更新するため、同時に走ると後の書き込みが前の分を消す。
+// この画面の中では書き込みを1本の列に並べて順に行う。
+let targetWriteQueue: Promise<void> = Promise.resolve()
+
+function saveNotificationTarget(notificationId: string, url: string): Promise<void> {
+  const run = targetWriteQueue.then(async () => {
+    const result = await chrome.storage.local.get(NOTIFICATION_TARGETS_KEY)
+    const targets = (result[NOTIFICATION_TARGETS_KEY] as Record<string, string> | undefined) ?? {}
+    await chrome.storage.local.set({
+      [NOTIFICATION_TARGETS_KEY]: { ...targets, [notificationId]: url },
+    })
   })
+  targetWriteQueue = run.catch(() => undefined)
+  return run
 }
 
-export function createNotification(
+export async function createNotification(
   id: string,
   title: string,
   message: string,
   url?: string,
-): void {
-  void (async () => {
-    if (url) {
-      await saveNotificationTarget(id, url)
-    }
+): Promise<void> {
+  if (url) {
+    await saveNotificationTarget(id, url)
+  }
 
-    chrome.notifications.create(
-      id,
-      {
-        type: 'basic',
-        iconUrl: 'icons/icon-128.png',
-        title,
-        message,
-        priority: 2,
-      },
-      () => {
-        if (chrome.runtime.lastError) {
-          console.warn(
-            '[LETUS Task Watcher] notification failed:',
-            chrome.runtime.lastError.message,
-          )
-        }
-      },
-    )
-  })()
+  chrome.notifications.create(
+    id,
+    {
+      type: 'basic',
+      iconUrl: 'icons/icon-128.png',
+      title,
+      message,
+      priority: 2,
+    },
+    () => {
+      if (chrome.runtime.lastError) {
+        console.warn(
+          '[LETUS Task Watcher] notification failed:',
+          chrome.runtime.lastError.message,
+        )
+      }
+    },
+  )
 }
 
 export function normalizeUpdateError(error: unknown): string {

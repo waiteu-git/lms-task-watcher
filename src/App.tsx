@@ -275,7 +275,7 @@ export default function App() {
 
     const nextNotifiedKeys = new Set(notifiedKeys)
     for (const n of notifications) {
-      createNotification(n.notificationId, n.title, n.message, n.url)
+      await createNotification(n.notificationId, n.title, n.message, n.url)
       nextNotifiedKeys.add(n.notifyKey)
     }
     await saveNotifiedDeadlineKeys(Array.from(nextNotifiedKeys))
@@ -488,7 +488,7 @@ export default function App() {
         : Number.POSITIVE_INFINITY
 
       if (staleNotificationElapsed >= STALE_NOTIFICATION_INTERVAL_MS) {
-        createNotification(
+        void createNotification(
           `letus-task-watcher-stale`,
           'LETUS Task Watcher',
           `前回更新から${getElapsedText(savedLastRefreshAt)}です。自動更新を開始します。`,
