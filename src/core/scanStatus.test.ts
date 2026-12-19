@@ -18,7 +18,12 @@ beforeEach(() => {
   vi.clearAllMocks()
 })
 
-import { rearmDeadlineNotificationsForId, getNotifiedDeadlineKeys, saveNotifiedDeadlineKeys } from './scanStatus'
+import {
+  rearmDeadlineNotificationsForId,
+  getNotifiedDeadlineKeys,
+  saveNotifiedDeadlineKeys,
+  addNotifiedDeadlineKeys,
+} from './scanStatus'
 
 describe('rearmDeadlineNotificationsForId', () => {
   it('指定idに紐づく通知済みキーだけを取り除く', async () => {
@@ -43,5 +48,35 @@ describe('rearmDeadlineNotificationsForId', () => {
 
   it('通知済みキーが未設定でも例外を投げない', async () => {
     await expect(rearmDeadlineNotificationsForId('a')).resolves.toBeUndefined()
+  })
+})
+
+describe('addNotifiedDeadlineKeys', () => {
+  it('書き込む直前の保存値に新しいキーを足す（別の画面が先に書いたキーを落とさない）', async () => {
+    // ポップアップが古い一覧を読んだ後に、Service Worker が別のキーを書いた状況
+    const staleSnapshot = await getNotifiedDeadlineKeys()
+    await saveNotifiedDeadlineKeys(['sw:24h'])
+    await addNotifiedDeadlineKeys(['popup:24h'])
+    expect(staleSnapshot).toEqual([])
+    expect(new Set(await getNotifiedDeadlineKeys())).toEqual(new Set(['sw:24h', 'popup:24h']))
+  })
+
+  it('同時に2か所から足しても両方のキーが残る', async () => {
+    await saveNotifiedDeadlineKeys(['old:24h'])
+    await Promise.all([addNotifiedDeadlineKeys(['a:24h']), addNotifiedDeadlineKeys(['b:3h'])])
+    expect(new Set(await getNotifiedDeadlineKeys())).toEqual(new Set(['old:24h', 'a:24h', 'b:3h']))
+  })
+
+  it('既にあるキーは重複させない', async () => {
+    await saveNotifiedDeadlineKeys(['a:24h'])
+    await addNotifiedDeadlineKeys(['a:24h', 'b:24h'])
+    expect(await getNotifiedDeadlineKeys()).toEqual(['a:24h', 'b:24h'])
+  })
+
+  it('別の処理が剥がしたキーを、足す側の古い一覧から復活させない', async () => {
+    await saveNotifiedDeadlineKeys(['a:24h', 'b:24h'])
+    await rearmDeadlineNotificationsForId('a')
+    await addNotifiedDeadlineKeys(['c:24h'])
+    expect(await getNotifiedDeadlineKeys()).toEqual(['b:24h', 'c:24h'])
   })
 })

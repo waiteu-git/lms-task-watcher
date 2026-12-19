@@ -22,6 +22,7 @@ import {
   STALE_NOTIFICATION_INTERVAL_MS,
 } from './constants'
 import {
+  addNotifiedDeadlineKeys,
   getAssignmentScanStatus,
   getDeadlineScanStatus,
   getIgnoredAssignmentIds,
@@ -33,7 +34,6 @@ import {
   rearmDeadlineNotificationsForId,
   saveIgnoredAssignmentIds,
   saveLastStaleNotificationAt,
-  saveNotifiedDeadlineKeys,
   waitForAssignmentScanToFinish,
   waitForDeadlineScanToFinish,
   type AssignmentScanStatus,
@@ -273,12 +273,12 @@ export default function App() {
     )
     if (notifications.length === 0) return
 
-    const nextNotifiedKeys = new Set(notifiedKeys)
+    const addedKeys: string[] = []
     for (const n of notifications) {
       await createNotification(n.notificationId, n.title, n.message, n.url)
-      nextNotifiedKeys.add(n.notifyKey)
+      addedKeys.push(n.notifyKey)
     }
-    await saveNotifiedDeadlineKeys(Array.from(nextNotifiedKeys))
+    await addNotifiedDeadlineKeys(addedKeys)
   }
 
   useEffect(() => {

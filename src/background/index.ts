@@ -22,6 +22,7 @@ import {
 } from './storageKeys'
 import { isConsented } from '../legal/termsConsent'
 import type { AssignmentScanStatus, DeadlineScanStatus } from '../core/scanStatus'
+import { addNotifiedDeadlineKeys } from '../core/scanStatus'
 import { getManualAssignments } from '../core/manualAssignment'
 import { getAuthToken, isSubscriptionActive } from '../core/auth'
 import { getNotificationRules, getCourseUpdateNotifyEnabled } from '../core/premium'
@@ -1140,10 +1141,6 @@ async function getNotifiedDeadlineKeys(): Promise<string[]> {
   return (result[NOTIFIED_DEADLINE_KEYS_KEY] as string[] | undefined) ?? []
 }
 
-async function saveNotifiedDeadlineKeys(keys: string[]): Promise<void> {
-  await chrome.storage.local.set({ [NOTIFIED_DEADLINE_KEYS_KEY]: keys })
-}
-
 async function saveLastRefreshAt(value: string): Promise<void> {
   await chrome.storage.local.set({ [LAST_REFRESH_AT_KEY]: value })
 }
@@ -1200,12 +1197,12 @@ async function checkDeadlineWarningNotifications(): Promise<void> {
   const notifications = computeDeadlineNotifications(targets, rules, new Set(notifiedKeys), Date.now())
   if (notifications.length === 0) return
 
-  const nextNotifiedKeys = new Set(notifiedKeys)
+  const addedKeys: string[] = []
   for (const n of notifications) {
     await createNotification({ id: n.notificationId, title: n.title, message: n.message, url: n.url })
-    nextNotifiedKeys.add(n.notifyKey)
+    addedKeys.push(n.notifyKey)
   }
-  await saveNotifiedDeadlineKeys(Array.from(nextNotifiedKeys))
+  await addNotifiedDeadlineKeys(addedKeys)
 }
 
 // ─── Alarm-based auto scan ────────────────────────────────────────────────────
