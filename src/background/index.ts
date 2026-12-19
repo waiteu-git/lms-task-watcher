@@ -50,6 +50,7 @@ import { selectCoursesByTimetable } from '../core/courseSelect'
 import { academicYear } from '../core/syllabus'
 import { createPacer, LETUS_MIN_REQUEST_GAP_MS, type Pacer } from '../core/pacer'
 import { createKeepAlive } from '../core/keepAlive'
+import { summarizeMessageForLog } from './messageLog'
 import {
   classifyFetchedPage,
   emptyAuthProbeSummary,
@@ -1578,7 +1579,7 @@ function handleCollectingMessage(
 }
 
 chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
-  console.log('[LETUS Task Watcher] received message', message)
+  console.log('[LETUS Task Watcher] received message', summarizeMessageForLog(message))
 
   if (message?.type === 'OPEN_DASHBOARD') {
     void chrome.tabs.create({ url: chrome.runtime.getURL('index.html#dashboard') })
