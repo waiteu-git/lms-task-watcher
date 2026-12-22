@@ -79,4 +79,27 @@ describe('addNotifiedDeadlineKeys', () => {
     await addNotifiedDeadlineKeys(['c:24h'])
     expect(await getNotifiedDeadlineKeys()).toEqual(['b:24h', 'c:24h'])
   })
+
+  it('剥がす処理と同時に足しても、剥がしたキーを復活させず足したキーも落とさない', async () => {
+    // 実際の chrome.storage と同じく get/set の完了がイベントループをまたぐようにする
+    const tick = () => new Promise((resolve) => setTimeout(resolve, 0))
+    const local = chrome.storage.local as unknown as { get: unknown; set: unknown }
+    const original = { get: local.get, set: local.set }
+    local.get = vi.fn(async (key: string) => {
+      await tick()
+      return { [key]: structuredClone(mockStorage[key]) }
+    })
+    local.set = vi.fn(async (obj: Record<string, unknown>) => {
+      await tick()
+      Object.assign(mockStorage, obj)
+    })
+    try {
+      mockStorage.notifiedDeadlineKeys = ['a:24h', 'b:24h']
+      await Promise.all([addNotifiedDeadlineKeys(['c:24h']), rearmDeadlineNotificationsForId('a')])
+      expect(mockStorage.notifiedDeadlineKeys).toEqual(['b:24h', 'c:24h'])
+    } finally {
+      local.get = original.get
+      local.set = original.set
+    }
+  })
 })

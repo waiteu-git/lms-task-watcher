@@ -6,6 +6,7 @@ import {
   LAST_STALE_NOTIFICATION_AT_KEY,
   NOTIFIED_DEADLINE_KEYS_KEY,
 } from '../constants'
+import { createSerialQueue } from './serialQueue'
 
 export type ScanState = 'idle' | 'running' | 'completed' | 'error'
 
@@ -132,12 +133,13 @@ export async function saveNotifiedDeadlineKeys(notifiedDeadlineKeys: string[]) {
 // 通知済みキーを「足す」時の書き込み。ポップアップと Service Worker の両方が同じキーを
 // 読み→足し→書きするため、古い一覧をそのまま書くと後に書いた側が相手のキーを消す。
 // 書く直前に保存値を読み直し、今回足すキーとの和集合だけを書く（古い一覧は使わないので、
-// 別の処理が剥がしたキーも復活させない）。同じ画面の中の呼び出しは1本の列に並べる。
-let notifiedKeysWriteQueue: Promise<void> = Promise.resolve()
+// 別の処理が剥がしたキーも復活させない）。同じ画面の中の呼び出しは、剥がす側
+// （rearmDeadlineNotificationsForId）も含めて1本の列に並べる。
+const enqueueNotifiedKeysWrite = createSerialQueue()
 
 export function addNotifiedDeadlineKeys(added: Iterable<string>): Promise<void> {
   const toAdd = Array.from(added)
-  const run = notifiedKeysWriteQueue.then(async () => {
+  return enqueueNotifiedKeysWrite(async () => {
     const current = await getNotifiedDeadlineKeys()
     const merged = new Set(current)
     const missing = toAdd.filter((key) => !merged.has(key))
@@ -145,17 +147,17 @@ export function addNotifiedDeadlineKeys(added: Iterable<string>): Promise<void> 
     for (const key of missing) merged.add(key)
     await saveNotifiedDeadlineKeys(Array.from(merged))
   })
-  notifiedKeysWriteQueue = run.catch(() => undefined)
-  return run
 }
 
 // 締切を変更したら、その課題の通知済みキー（`${id}:${hours}h`）を剥がし、
 // 新しい締切に対して締切通知を再アームする（延長時に再通知が抑制されないように）。
 // `${id}:` への前方一致（区切り文字込み）なので m1 と m10 のような部分一致は起きない。
-export async function rearmDeadlineNotificationsForId(id: string): Promise<void> {
-  const keys = await getNotifiedDeadlineKeys()
-  const next = keys.filter((k) => !k.startsWith(`${id}:`))
-  if (next.length !== keys.length) await saveNotifiedDeadlineKeys(next)
+export function rearmDeadlineNotificationsForId(id: string): Promise<void> {
+  return enqueueNotifiedKeysWrite(async () => {
+    const keys = await getNotifiedDeadlineKeys()
+    const next = keys.filter((k) => !k.startsWith(`${id}:`))
+    if (next.length !== keys.length) await saveNotifiedDeadlineKeys(next)
+  })
 }
 
 export async function waitForAssignmentScanToFinish(
