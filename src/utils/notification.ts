@@ -1,19 +1,18 @@
 import { NOTIFICATION_TARGETS_KEY } from '../background/storageKeys'
+import { createSerialQueue } from '../core/serialQueue'
 
 // クリック先の対応表は読み→足し→書きで更新するため、同時に走ると後の書き込みが前の分を消す。
 // この画面の中では書き込みを1本の列に並べて順に行う。
-let targetWriteQueue: Promise<void> = Promise.resolve()
+const enqueueTargetWrite = createSerialQueue()
 
 function saveNotificationTarget(notificationId: string, url: string): Promise<void> {
-  const run = targetWriteQueue.then(async () => {
+  return enqueueTargetWrite(async () => {
     const result = await chrome.storage.local.get(NOTIFICATION_TARGETS_KEY)
     const targets = (result[NOTIFICATION_TARGETS_KEY] as Record<string, string> | undefined) ?? {}
     await chrome.storage.local.set({
       [NOTIFICATION_TARGETS_KEY]: { ...targets, [notificationId]: url },
     })
   })
-  targetWriteQueue = run.catch(() => undefined)
-  return run
 }
 
 export async function createNotification(

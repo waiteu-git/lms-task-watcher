@@ -51,6 +51,7 @@ import { selectCoursesByTimetable } from '../core/courseSelect'
 import { academicYear } from '../core/syllabus'
 import { createPacer, LETUS_MIN_REQUEST_GAP_MS, type Pacer } from '../core/pacer'
 import { createKeepAlive } from '../core/keepAlive'
+import { createSerialQueue } from '../core/serialQueue'
 import { summarizeMessageForLog } from './messageLog'
 import {
   classifyFetchedPage,
@@ -411,17 +412,26 @@ async function getNotificationTargets(): Promise<Record<string, string>> {
   return (result[NOTIFICATION_TARGETS_KEY] as Record<string, string> | undefined) ?? {}
 }
 
-async function saveNotificationTarget(notificationId: string, url: string): Promise<void> {
-  const targets = await getNotificationTargets()
-  await chrome.storage.local.set({
-    [NOTIFICATION_TARGETS_KEY]: { ...targets, [notificationId]: url },
+// クリック先の対応表は読み→書き換え→書きで更新するため、作成・クリック・閉じるの各処理が
+// 同時に走ると後の書き込みが前の分を消す（消したはずの対応が残る・足した対応が消える）。
+// Service Worker の中では書き込みを1本の列に並べて順に行う。
+const enqueueTargetWrite = createSerialQueue()
+
+function saveNotificationTarget(notificationId: string, url: string): Promise<void> {
+  return enqueueTargetWrite(async () => {
+    const targets = await getNotificationTargets()
+    await chrome.storage.local.set({
+      [NOTIFICATION_TARGETS_KEY]: { ...targets, [notificationId]: url },
+    })
   })
 }
 
-async function removeNotificationTarget(notificationId: string): Promise<void> {
-  const targets = await getNotificationTargets()
-  delete targets[notificationId]
-  await chrome.storage.local.set({ [NOTIFICATION_TARGETS_KEY]: targets })
+function removeNotificationTarget(notificationId: string): Promise<void> {
+  return enqueueTargetWrite(async () => {
+    const targets = await getNotificationTargets()
+    delete targets[notificationId]
+    await chrome.storage.local.set({ [NOTIFICATION_TARGETS_KEY]: targets })
+  })
 }
 
 async function createNotification(params: {

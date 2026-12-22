@@ -11,6 +11,7 @@ import {
   WELCOME_GUIDE_SHOWN_KEY,
   MOODLE_FINGERPRINT_KEY,
   TIMETABLE_IMPORT_NOTIFIED_KEY,
+  NOTIFICATION_TARGETS_KEY,
 } from './storageKeys'
 import type { StoredMoodleFingerprint } from '../core/moodleFingerprint'
 import { TABLE_MINIMAL } from '../core/timetable.fixtures'
@@ -83,6 +84,19 @@ const {
   ALARM_PERIOD_MINUTES,
   maybeNotifyFirstTimetableImport,
 } = await import('./index')
+
+// モジュール読み込み時に登録された通知のリスナーを取っておく（beforeEach で chrome を差し替えるため）
+type NotificationListener = (notificationId: string) => Promise<void>
+const notificationListeners = (globalThis as unknown as {
+  chrome: {
+    notifications: {
+      onClicked: { addListener: { mock: { calls: [NotificationListener][] } } }
+      onClosed: { addListener: { mock: { calls: [NotificationListener][] } } }
+    }
+  }
+}).chrome.notifications
+const onNotificationClicked = notificationListeners.onClicked.addListener.mock.calls[0][0]
+const onNotificationClosed = notificationListeners.onClosed.addListener.mock.calls[0][0]
 
 function makeCourse(overrides: Partial<Course> = {}): Course {
   return {
@@ -1618,5 +1632,31 @@ describe('extractSubmissionStatus（P3: 未提出状態値の補完と優先順�
   it('quiz経路は変更なし: 「ステータス 終了」は completed・quizページの「まだ提出されていません」は判定対象外', () => {
     expect(extractSubmissionStatus('ステータス 終了', QUIZ_URL)).toBe('completed')
     expect(extractSubmissionStatus('まだ提出されていません。', QUIZ_URL)).toBe('unknown')
+  })
+})
+
+describe('通知のクリック先の対応表', () => {
+  it('クリックと閉じるが同時に走っても、互いの削除を取り消さない', async () => {
+    store[NOTIFICATION_TARGETS_KEY] = {
+      a: 'https://example.invalid/a',
+      b: 'https://example.invalid/b',
+      c: 'https://example.invalid/c',
+    }
+    ;(chrome.notifications as unknown as { clear: unknown }).clear = vi.fn()
+    // 実際の chrome.storage と同じく get/set の完了がイベントループをまたぐようにする
+    const tick = () => new Promise((resolve) => setTimeout(resolve, 0))
+    const local = chrome.storage.local as unknown as { get: unknown; set: unknown }
+    local.get = vi.fn(async (key: string) => {
+      await tick()
+      // 実物と同じく保存値の写しを返す（読んだ側が書き換えても保存値は変わらない）
+      return { [key]: structuredClone(store[key]) }
+    })
+    local.set = vi.fn(async (obj: Record<string, unknown>) => {
+      await tick()
+      Object.assign(store, obj)
+    })
+    await Promise.all([onNotificationClicked('a'), onNotificationClosed('b')])
+    expect(store[NOTIFICATION_TARGETS_KEY]).toEqual({ c: 'https://example.invalid/c' })
+    expect(chrome.tabs.create).toHaveBeenCalledWith({ url: 'https://example.invalid/a' })
   })
 })
