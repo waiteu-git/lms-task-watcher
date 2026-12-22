@@ -381,18 +381,23 @@ export default function App() {
     hasCheckedDeadlineNotificationRef.current = true
 
     void (async () => {
-      const savedAssignments = await getAssignments()
-      const savedCourses = await getCourses()
-      const savedIgnoredIds = await getIgnoredAssignmentIds()
-      const savedManualAssignments = await getManualAssignments()
-      const overrides = await getDeadlineOverrides()
+      // 読み込みや保存の失敗を、処理されない Promise の拒否として残さない
+      try {
+        const savedAssignments = await getAssignments()
+        const savedCourses = await getCourses()
+        const savedIgnoredIds = await getIgnoredAssignmentIds()
+        const savedManualAssignments = await getManualAssignments()
+        const overrides = await getDeadlineOverrides()
 
-      await checkDeadlineWarningNotifications(
-        applyDeadlineOverrides(savedAssignments, overrides),
-        savedCourses,
-        savedIgnoredIds,
-        savedManualAssignments,
-      )
+        await checkDeadlineWarningNotifications(
+          applyDeadlineOverrides(savedAssignments, overrides),
+          savedCourses,
+          savedIgnoredIds,
+          savedManualAssignments,
+        )
+      } catch (error) {
+        console.error('[LETUS Task Watcher] deadline notification check failed:', error)
+      }
     })()
   }, [consentState])
 
